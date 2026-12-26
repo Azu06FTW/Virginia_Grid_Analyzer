@@ -14,7 +14,7 @@ This is a portfolio project, not an official or operational tool.
 
 ## Collect data
 
-This saves the last 3 days of PJM data from EIA to the `data` folder, which git ignores:
+This saves recent electricity data (EIA), temperatures (Open-Meteo) and weather alerts (National Weather Service) to the `data` folder, which git ignores:
 
 ```shell
 uv run --env-file .env python -m collector

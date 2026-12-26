@@ -23,3 +23,13 @@ class LocalStore:
 
 def pack(record: dict[str, Any]) -> bytes:
     return gzip.compress(json.dumps(record, separators=(",", ":")).encode())
+
+
+class S3Store:
+    def __init__(self, client: Any, bucket: str) -> None:
+        self.client = client
+        self.bucket = bucket
+
+    def save(self, key: str, content: bytes) -> None:
+        # IfNoneMatch refuses to overwrite an existing file
+        self.client.put_object(Bucket=self.bucket, Key=key, Body=content, IfNoneMatch="*")
