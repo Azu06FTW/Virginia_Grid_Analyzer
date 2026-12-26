@@ -8,6 +8,7 @@ dependencies = []
 
 [tool.uv]
 package = false
+default-groups = ["dev", "collector"]
 
 [tool.ruff]
 line-length = 100
@@ -17,8 +18,12 @@ select = ["E", "F", "I", "B", "UP"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+pythonpath = ["."]
 
 [dependency-groups]
+collector = [
+    "requests>=2.34.2",
+]
 dev = [
     "pre-commit>=4.7.0",
     "pytest>=9.2.0",
