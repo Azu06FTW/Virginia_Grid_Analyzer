@@ -11,3 +11,13 @@ This is a portfolio project, not an official or operational tool.
 1. Install [uv](https://docs.astral.sh/uv/) and Git.
 2. Run `uv sync`, then `uv run pre-commit install`.
 3. Copy `.env.example` to `.env` and fill it in. Git ignores `.env`.
+
+## Collect data
+
+This saves the last 3 days of PJM data from EIA to the `data` folder, which git ignores:
+
+```shell
+uv run --env-file .env python -m collector
+```
+
+Run the tests with `uv run pytest`. They use made-up replies, so they need no key.
