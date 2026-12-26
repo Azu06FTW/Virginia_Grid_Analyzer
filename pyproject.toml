@@ -1,0 +1,26 @@
+[project]
+name = "virginia-grid-intelligence"
+version = "0.1.0"
+description = "Electricity demand and weather data pipeline for the Dominion zone and PJM"
+readme = "README.md"
+requires-python = "==3.12.*"
+dependencies = []
+
+[tool.uv]
+package = false
+
+[tool.ruff]
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[dependency-groups]
+dev = [
+    "pre-commit>=4.7.0",
+    "pytest>=9.2.0",
+    "ruff>=0.17.8",
+]

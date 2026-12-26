@@ -1,0 +1,18 @@
+title = "Virginia Grid Intelligence secret rules"
+
+[extend]
+useDefault = true
+
+[[rules]]
+id = "eia-api-key"
+description = "EIA API key (40 letters and digits)"
+regex = '''(?i)(?:eia|api)[a-z_-]*key["']?\s*[:=]\s*["']?([a-z0-9]{40})\b'''
+secretGroup = 1
+
+[[rules]]
+id = "email-address"
+description = "Email address"
+regex = '''[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}'''
+[[rules.allowlists]]
+regexTarget = "match"
+regexes = ['''@example\.(?:com|org)$''', '''^git@github\.com$''', '''^noreply@''']
