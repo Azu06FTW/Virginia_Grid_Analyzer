@@ -211,6 +211,15 @@ def test_no_alerts_is_not_a_failure():
     assert [p.rows for p in fetch_alerts(FakeSession(alert_reply(0)), EMAIL, START)] == [0]
 
 
+def test_alerts_stop_when_the_next_page_links_go_in_a_circle():
+    # Seen on 2026-12-27: two alerts with the same time linked to each other forever
+    other = "https://api.weather.gov/alerts?cursor=def"
+    session = FakeSession(
+        alert_reply(41, NEXT), alert_reply(1, other), alert_reply(1, NEXT), alert_reply(1, other)
+    )
+    assert [p.rows for p in fetch_alerts(session, EMAIL, START)] == [41, 1, 1]
+
+
 def test_alerts_do_not_follow_links_to_other_sites():
     session = FakeSession(alert_reply(1, "https://elsewhere.example.com/alerts?x=1"))
     with pytest.raises(CollectError, match="unexpected address"):

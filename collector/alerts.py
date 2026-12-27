@@ -23,6 +23,7 @@ def fetch_alerts(
     }
     url: str | None = URL
     params = [("area", "VA,NC"), ("start", start.strftime("%Y-%m-%dT%H:%M:%SZ"))]
+    followed: set[str] = set()
     for _ in range(MAX_PAGES):
         reply = get(session, "National Weather Service", url, params, headers, sleep)
         try:
@@ -36,5 +37,9 @@ def fetch_alerts(
             return
         if not next_url.startswith(URL + "?"):  # Never send our contact address elsewhere
             raise CollectError("alerts: the next page is at an unexpected address")
+        # Alerts with the same time can link to each other in a circle, so stop at a repeated link
+        if next_url in followed:
+            return
+        followed.add(next_url)
         url, params = next_url, []
     raise CollectError(f"alerts: more than {MAX_PAGES} pages")
