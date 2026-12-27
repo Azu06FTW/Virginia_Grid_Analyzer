@@ -1,0 +1,10 @@
+models:
+  - name: stg_demand
+    description: Every fetched demand value. The same hour appears once for each time it was fetched.
+    columns:
+      - name: hour_utc
+        data_tests: [not_null]
+      - name: area
+        data_tests: [not_null]
+      - name: fetched_at
+        data_tests: [not_null]

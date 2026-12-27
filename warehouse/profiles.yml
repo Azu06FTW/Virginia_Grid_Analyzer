@@ -1,0 +1,17 @@
+# Connection settings. The values come from the environment, so no key is stored here.
+virginia_grid:
+  target: dev
+  outputs:
+    dev: &connection
+      type: snowflake
+      account: "{{ env_var('SNOWFLAKE_ACCOUNT') }}"
+      user: "{{ env_var('SNOWFLAKE_USER') }}"
+      private_key_path: "{{ env_var('SNOWFLAKE_PRIVATE_KEY_PATH') }}"
+      role: GRID_BUILDER
+      warehouse: GRID_WH
+      database: GRID
+      schema: DEV
+      threads: 4
+    prod:
+      <<: *connection
+      schema: PROD

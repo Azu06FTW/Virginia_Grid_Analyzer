@@ -20,6 +20,7 @@ dist/
 # dbt
 target/
 dbt_packages/
+.user.yml
 logs/
 
 # Terraform

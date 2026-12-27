@@ -1,0 +1,18 @@
+models:
+  - name: fct_demand
+    description: >
+      Hourly electricity demand, one row per hour and area. PJM is the total of all zones,
+      so do not add it to them.
+    columns:
+      - name: hour_utc
+        description: The UTC time at which the hour ends.
+        data_tests: [not_null]
+      - name: area
+        description: PJM for the whole grid, or an EIA zone code such as DOM.
+        data_tests: [not_null]
+      - name: demand_mwh
+        description: Electricity used in that hour, in megawatthours.
+        data_tests: [not_null]
+      - name: fetched_at
+        description: When this value was collected from EIA.
+        data_tests: [not_null]
