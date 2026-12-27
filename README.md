@@ -21,3 +21,14 @@ uv run --env-file .env python -m collector
 ```
 
 Run the tests with `uv run pytest`. They use made-up replies, so they need no key.
+
+## Build the tables
+
+[dbt](https://docs.getdbt.com/) turns the raw files in Snowflake into clean, tested tables. This needs the Snowflake settings in `.env`, and the files loaded with `warehouse/load_raw.sql`:
+
+```shell
+uv sync --group warehouse
+uv run --group warehouse --env-file .env dbt build --project-dir warehouse --profiles-dir warehouse
+```
+
+This builds a development copy. Add `--target prod` to build the production tables.

@@ -1,0 +1,11 @@
+sources:
+  - name: raw
+    database: GRID
+    schema: RAW
+    description: Files from S3, one row per file, loaded by load_raw.sql and never edited.
+    tables:
+      - name: replies
+        description: Replies from EIA, Open-Meteo and the National Weather Service.
+        columns:
+          - name: file_name
+            data_tests: [unique, not_null]

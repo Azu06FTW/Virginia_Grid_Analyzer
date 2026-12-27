@@ -1,0 +1,15 @@
+name: virginia_grid
+version: "1.0"
+profile: virginia_grid
+
+flags:
+  send_anonymous_usage_stats: false
+
+models:
+  virginia_grid:
+    staging:
+      +schema: staging
+      +materialized: view
+    marts:
+      +schema: marts
+      +materialized: table
