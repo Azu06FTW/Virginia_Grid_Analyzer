@@ -32,3 +32,14 @@ uv run --group warehouse --env-file .env dbt build --project-dir warehouse --pro
 ```
 
 This builds a development copy. Add `--target prod` to build the production tables.
+
+## Run the website
+
+This saves the result file from Snowflake, then opens the site on this computer. It needs [Node.js](https://nodejs.org/) 24:
+
+```shell
+uv run --group warehouse --env-file .env python warehouse/export_results.py
+cd website
+npm ci
+npm run dev
+```
