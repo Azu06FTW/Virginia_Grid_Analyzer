@@ -1,0 +1,10 @@
+city_number,city,latitude,longitude,in_dom_zone
+0,Northern Virginia,38.95,-77.45,true
+1,Richmond,37.51,-77.32,true
+2,Norfolk,36.9,-76.19,true
+3,Chicago,41.98,-87.9,false
+4,Columbus,39.99,-82.88,false
+5,Pittsburgh,40.49,-80.23,false
+6,Philadelphia,39.87,-75.24,false
+7,Newark,40.69,-74.17,false
+8,Baltimore,39.17,-76.68,false

@@ -8,3 +8,24 @@ models:
         data_tests: [not_null]
       - name: fetched_at
         data_tests: [not_null]
+  - name: stg_generation
+    description: Every fetched generation value, by fuel type. ALL is EIA's own total.
+    columns:
+      - name: hour_utc
+        data_tests: [not_null]
+      - name: fetched_at
+        data_tests: [not_null]
+  - name: stg_forecast
+    description: Every fetched value of PJM's day-ahead forecast.
+    columns:
+      - name: hour_utc
+        data_tests: [not_null]
+      - name: fetched_at
+        data_tests: [not_null]
+  - name: stg_weather
+    description: Every fetched temperature, by city.
+    columns:
+      - name: hour_utc
+        data_tests: [not_null]
+      - name: fetched_at
+        data_tests: [not_null]

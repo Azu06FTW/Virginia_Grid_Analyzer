@@ -6,10 +6,20 @@ models:
     columns:
       - name: hour_utc
         description: The UTC time at which the hour ends.
-        data_tests: [not_null]
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_datetime')
+                field: hour_utc
       - name: area
         description: PJM for the whole grid, or an EIA zone code such as DOM.
-        data_tests: [not_null]
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_region')
+                field: area
       - name: demand_mwh
         description: Electricity used in that hour, in megawatthours, exactly as EIA sent it.
         data_tests:
@@ -29,3 +39,107 @@ models:
       - name: fetched_at
         description: When this value was collected from EIA.
         data_tests: [not_null]
+  - name: fct_generation
+    description: >
+      Hourly electricity made in PJM, one row per hour and fuel type. Fuel types are for all of
+      PJM, not for one zone.
+    columns:
+      - name: hour_utc
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_datetime')
+                field: hour_utc
+      - name: fuel_type
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_fuel_type')
+                field: fuel_type
+      - name: generation_mwh
+        description: In megawatthours, exactly as EIA sent it.
+        data_tests:
+          - not_null:
+              config:
+                where: "quality != 'missing'"
+      - name: quality
+        description: >
+          Use only the rows marked ok. The others are missing (EIA sent no value), does not add up
+          (that hour's fuels are over 5% away from EIA's own total), or spike (a jump of over
+          5,000 MWh there and back within an hour).
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [ok, missing, does not add up, spike]
+  - name: fct_forecast
+    description: Hourly demand forecasts, one row per hour, area and forecaster.
+    columns:
+      - name: hour_utc
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_datetime')
+                field: hour_utc
+      - name: area
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_region')
+                field: area
+      - name: forecaster
+        description: Who made the forecast. PJM is its own day-ahead forecast.
+        data_tests: [not_null]
+      - name: forecast_mwh
+        data_tests: [not_null]
+  - name: fct_weather
+    description: Hourly temperatures in Fahrenheit, one row per hour and city.
+    columns:
+      - name: hour_utc
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_datetime')
+                field: hour_utc
+      - name: city
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_location')
+                field: city
+      - name: temperature_f
+        description: From the history file where there is one, otherwise from the newest hourly file.
+        data_tests: [not_null]
+      - name: hour_average_f
+        description: The average of the temperatures at the start and end of the hour. Join this to demand.
+      - name: day_ahead_f
+        description: What was forecast a day earlier. Starts in February 2024.
+      - name: is_forecast
+        description: True when the hour had not happened yet when it was fetched.
+        data_tests: [not_null]
+  - name: dim_datetime
+    description: One row per hour, with its Eastern date, weekday and season.
+    columns:
+      - name: hour_utc
+        data_tests: [unique, not_null]
+  - name: dim_region
+    description: PJM and its zones.
+    columns:
+      - name: area
+        data_tests: [unique, not_null]
+  - name: dim_fuel_type
+    description: EIA's fuel types.
+    columns:
+      - name: fuel_type
+        data_tests: [unique, not_null]
+  - name: dim_location
+    description: The cities whose temperatures are collected.
+    columns:
+      - name: city
+        data_tests: [unique, not_null]

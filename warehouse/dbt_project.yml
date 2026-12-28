@@ -17,3 +17,4 @@ models:
 seeds:
   virginia_grid:
     +schema: staging
+    +full_refresh: true # Small lists, so make them again each time, even if a column changes
