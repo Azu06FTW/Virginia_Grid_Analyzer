@@ -33,6 +33,14 @@ uv run --group warehouse --env-file .env dbt build --project-dir warehouse --pro
 
 This builds a development copy. Add `--target prod` to build the production tables.
 
+`warehouse/daily.py` does both parts of the daily job: it loads new files, then runs dbt. The `Dockerfile` packs it so that it runs the same way anywhere:
+
+```shell
+docker build -t virginia-grid-daily .
+```
+
+The Snowflake settings and key are given when it runs. They are never stored in the image.
+
 ## Run the website
 
 This saves the result file from Snowflake, then opens the site on this computer. It needs [Node.js](https://nodejs.org/) 24:

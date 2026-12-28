@@ -1,0 +1,9 @@
+# Send only these to Docker, so keys and private files can never end up in the image
+*
+!pyproject.toml
+!uv.lock
+!warehouse
+warehouse/target
+warehouse/logs
+**/__pycache__
+**/.user.yml
