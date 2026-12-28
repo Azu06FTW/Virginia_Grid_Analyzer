@@ -2,8 +2,15 @@ seeds:
   - name: known_gaps
     description: >
       Hours (UTC) that EIA itself does not have, checked on 2026-12-27. Most are around clock
-      changes. ZONES means all 20 zones. Add a line only after checking that EIA has no data.
+      changes. ZONES means all 20 zones and FUELS all 8 fuel types; the rest are single series.
+      Add a line only after checking that EIA has no data.
     config:
       column_types:
         first_hour: timestamp_ntz
         last_hour: timestamp_ntz
+  - name: regions
+    description: PJM and its 20 zones, with EIA's names.
+  - name: fuel_types
+    description: EIA's fuel codes for PJM. NG here means natural gas.
+  - name: locations
+    description: The cities in collector/weather.py, in the same order.

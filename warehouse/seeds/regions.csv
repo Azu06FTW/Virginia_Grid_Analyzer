@@ -1,0 +1,22 @@
+area,area_name,is_zone
+PJM,All of PJM,false
+AE,Atlantic Electric,true
+AEP,American Electric Power,true
+AP,Allegheny Power,true
+ATSI,American Transmission Systems,true
+BC,Baltimore Gas & Electric,true
+CE,Commonwealth Edison,true
+DAY,Dayton Power & Light,true
+DEOK,Duke Energy Ohio/Kentucky,true
+DOM,Dominion Virginia Power,true
+DPL,Delmarva Power & Light,true
+DUQ,Duquesne Lighting Company,true
+EKPC,East Kentucky Power Cooperative,true
+JC,Jersey Central Power & Light,true
+ME,Metropolitan Edison,true
+PE,PECO Energy,true
+PEP,Potomac Electric Power,true
+PL,Pennsylvania Power & Light,true
+PN,Pennsylvania Electric,true
+PS,Public Service Electric & Gas,true
+RECO,Rockland Electric (East),true
