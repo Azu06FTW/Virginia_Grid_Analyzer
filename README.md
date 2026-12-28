@@ -40,3 +40,14 @@ docker build -t virginia-grid-daily .
 ```
 
 The Snowflake settings and key are given when it runs. They are never stored in the image.
+
+## Run the website
+
+This saves the result file from Snowflake, then opens the site on this computer. It needs [Node.js](https://nodejs.org/) 24:
+
+```shell
+uv run --group warehouse --env-file .env python warehouse/export_results.py
+cd website
+npm ci
+npm run dev
+```
