@@ -1,0 +1,77 @@
+name: Daily data
+
+on:
+  schedule:
+    - cron: "17 17 * * *" # 17:17 UTC, after the collector's long run at 16:35
+  workflow_dispatch: # Lets us start it by hand
+
+permissions:
+  contents: read
+
+concurrency:
+  group: daily-data
+  cancel-in-progress: false
+
+jobs:
+  # Only this job can use the Snowflake key, and it cannot write to the repo.
+  update:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: production
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: docker build --tag virginia-grid-daily .
+      - name: Load, clean, test and export
+        env:
+          SNOWFLAKE_ACCOUNT: ${{ vars.SNOWFLAKE_ACCOUNT }}
+          SNOWFLAKE_USER: ${{ vars.SNOWFLAKE_USER }}
+          SNOWFLAKE_PRIVATE_KEY: ${{ secrets.SNOWFLAKE_PRIVATE_KEY }}
+        run: |
+          umask 077
+          mkdir "$RUNNER_TEMP/keys" results
+          trap 'rm -rf "$RUNNER_TEMP/keys"' EXIT
+          printf '%s\n' "$SNOWFLAKE_PRIVATE_KEY" > "$RUNNER_TEMP/keys/snowflake.p8"
+          docker run --rm --read-only --tmpfs /tmp --user "$(id -u):$(id -g)" \
+            --env SNOWFLAKE_ACCOUNT --env SNOWFLAKE_USER \
+            --env SNOWFLAKE_PRIVATE_KEY_PATH=/keys/snowflake.p8 \
+            --volume "$RUNNER_TEMP/keys:/keys:ro" --volume "$PWD/results:/results" \
+            virginia-grid-daily --target prod --export /results
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: results
+          path: results
+          if-no-files-found: error
+          retention-days: 7
+
+  # Runs only if every step above passed, so a failed test leaves the website as it was.
+  save:
+    needs: update
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: data
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: results
+      - name: Save the result files to the data branch
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add --all
+          git diff --cached --quiet || git commit --message "Update result files"
+          git push
+
+  publish:
+    needs: save
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    uses: ./.github/workflows/publish.yml

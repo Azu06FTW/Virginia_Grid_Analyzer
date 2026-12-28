@@ -4,13 +4,12 @@ Run with: uv run --group warehouse --env-file .env python warehouse/export_resul
 """
 
 import json
-import os
 from datetime import UTC, datetime
 from pathlib import Path
 
-import snowflake.connector
+from connection import connect
 
-OUTPUT = Path(__file__).resolve().parent.parent / "website" / "public" / "data" / "demand.json"
+WEBSITE_DATA = Path(__file__).resolve().parent.parent / "website" / "public" / "data"
 AREA = "DOM"
 DAYS = 14
 
@@ -23,16 +22,8 @@ order by hour_utc
 """
 
 
-def main() -> None:
-    with snowflake.connector.connect(
-        account=os.environ["SNOWFLAKE_ACCOUNT"],
-        user=os.environ["SNOWFLAKE_USER"],
-        private_key_file=os.environ["SNOWFLAKE_PRIVATE_KEY_PATH"],
-        authenticator="SNOWFLAKE_JWT",
-        role="GRID_BUILDER",
-        warehouse="GRID_WH",
-        login_timeout=60,
-    ) as connection:
+def export_demand(folder: Path) -> None:
+    with connect() as connection:
         found = connection.cursor().execute(QUERY, {"area": AREA, "days": DAYS}).fetchall()
     rows = [{"hour_utc": hour, "demand_mwh": int(demand)} for hour, demand in found]
     if not rows:
@@ -43,10 +34,10 @@ def main() -> None:
         "data_up_to": rows[-1]["hour_utc"],
         "rows": rows,
     }
-    OUTPUT.parent.mkdir(parents=True, exist_ok=True)
-    OUTPUT.write_text(json.dumps(result), encoding="utf-8")
-    print(f"{OUTPUT.name}: {len(rows)} hours, up to {result['data_up_to']}")
+    folder.mkdir(parents=True, exist_ok=True)
+    (folder / "demand.json").write_text(json.dumps(result), encoding="utf-8")
+    print(f"demand.json: {len(rows)} hours, up to {result['data_up_to']}")
 
 
 if __name__ == "__main__":
-    main()
+    export_demand(WEBSITE_DATA)

@@ -2,7 +2,9 @@
 
 A data pipeline that collects electricity and weather data for Dominion's part of the grid and the wider PJM grid, checks it, and studies how demand is changing.
 
-**Status:** being set up. See [planning.md](planning.md) for the design and build plan.
+**Website:** https://azu06ftw.github.io/Virginia_Grid_Analyzer/
+
+**Status:** first version online; more data and pages are being added. See [planning.md](planning.md) for the design and build plan.
 
 This is a portfolio project, not an official or operational tool.
 
