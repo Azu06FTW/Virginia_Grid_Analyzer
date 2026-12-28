@@ -45,7 +45,8 @@ It is a portfolio project, not an official or operational tool.
 | Electricity price data | PJM's Data Miner terms stop non-members republishing its data, and prices are a second subject |
 | "What if" scenario sliders | Mostly simple arithmetic, and a tree model cannot be trusted beyond temperatures it has seen |
 | Isolation Forest | No labeled events to judge it against |
-| Airflow, Kafka, Spark, Kubernetes, a second cloud | The data is small; a timer and a warehouse are enough |
+| Airflow, Kafka, Spark, a second cloud | The data is small; a timer and a warehouse are enough |
+| Kubernetes in production | One small daily job does not justify a cluster. It runs on a laptop only, to learn how it works |
 | Chatbot, deep learning forecasts | No clear problem for them to solve here |
 
 ## 3. System design
@@ -143,6 +144,8 @@ GitHub Actions runs three workflows.
 | Data warehouse | Snowflake | Cloud warehouse that data engineering postings often name |
 | Transform, test, document | dbt Core 1.x with dbt-snowflake | Tests, lineage and a data dictionary in one tool |
 | Automation and CI/CD | GitHub Actions, pytest, Vitest | Tests each change, deploys the Lambda and website, runs the daily job |
+| Packaging the daily job | Docker | The job runs the same way on a laptop and in GitHub Actions |
+| Learning | Kubernetes in Docker Desktop | Runs the same Docker image on a schedule, at no cost |
 | Monitoring | Amazon CloudWatch and SNS | Email when a collection run fails |
 | Infrastructure as code | Terraform | The AWS setup is written down and repeatable. Terraform is now an [IBM product](https://newsroom.ibm.com/2025-02-27-ibm-completes-acquisition-of-hashicorp,-creates-comprehensive,-end-to-end-hybrid-cloud-platform) |
 | Forecasting | scikit-learn | A standard model is enough |
@@ -372,6 +375,7 @@ Work through these in order. Steps marked **(by hand)** need the owner's account
 - [ ] Deploy the Lambda, start it hourly, and add the failure email
 - [ ] Save raw files for the other sources too
 - [ ] Load PJM demand into Snowflake and build one dbt model
+- [ ] Put the daily job in a Docker image
 - [ ] Export one result file and show it as one chart in React
 - [ ] Add the Deploy and Daily data workflows and publish the site
 - [ ] Leave it alone for a day, then compare 24 hours with EIA's website
@@ -406,6 +410,7 @@ Work through these in order. Steps marked **(by hand)** need the owner's account
 
 - [ ] Add the Granite briefing with its checks and template fallback
 - [ ] Describe the AWS setup in Terraform
+- [ ] Run the daily job on local Kubernetes, to learn how it works
 - [ ] Break something on purpose and write the incident report
 - [ ] Run the benchmark
 
