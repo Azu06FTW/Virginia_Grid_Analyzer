@@ -1,30 +1,23 @@
-"""Daily job: load new files from S3 into Snowflake, then build and test the tables.
+"""Daily job: load new files into Snowflake, build and test the tables, then save the results.
 
-Run with: uv run --group warehouse --env-file .env python warehouse/daily.py [--target prod]
+Run with: uv run --group warehouse --env-file .env python warehouse/daily.py
+Add --target prod --export FOLDER to update the real tables and save the results.
 """
 
 import argparse
-import os
 import sys
 from pathlib import Path
 
-import snowflake.connector
+from connection import connect
 from dbt.cli.main import dbtRunner
+from export_results import export_demand
 
 FOLDER = Path(__file__).resolve().parent
 
 
 def load_new_files() -> None:
     """Run load_raw.sql. Snowflake skips files that it has already loaded."""
-    with snowflake.connector.connect(
-        account=os.environ["SNOWFLAKE_ACCOUNT"],
-        user=os.environ["SNOWFLAKE_USER"],
-        private_key_file=os.environ["SNOWFLAKE_PRIVATE_KEY_PATH"],
-        authenticator="SNOWFLAKE_JWT",
-        role="GRID_BUILDER",
-        warehouse="GRID_WH",
-        login_timeout=60,
-    ) as connection:
+    with connect() as connection:
         sql = (FOLDER / "load_raw.sql").read_text(encoding="utf-8")
         for cursor in connection.execute_string(sql, remove_comments=True):
             rows = cursor.fetchall()
@@ -41,11 +34,19 @@ def build_tables(target: str) -> bool:
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Load new files, then build and test the tables.")
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--target", choices=["dev", "prod"], default="dev")
-    target = parser.parse_args().target
+    parser.add_argument("--export", type=Path, help="save the website's result files here")
+    options = parser.parse_args()
+    if options.export and options.target != "prod":
+        parser.error("--export reads the production tables, so it needs --target prod")
+
     load_new_files()
-    return 0 if build_tables(target) else 1  # A failed test makes the whole job fail
+    if not build_tables(options.target):
+        return 1  # A failed test stops the job, so no new results are saved
+    if options.export:
+        export_demand(options.export)
+    return 0
 
 
 if __name__ == "__main__":
