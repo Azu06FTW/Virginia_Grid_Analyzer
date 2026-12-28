@@ -22,6 +22,12 @@ This saves recent electricity data (EIA), temperatures (Open-Meteo) and weather 
 uv run --env-file .env python -m collector
 ```
 
+To load past months, starting in 2019, into an S3 bucket. It continues where it stopped if it is run again:
+
+```shell
+uv run --with boto3 --env-file .env python -m collector.history --bucket NAME --last 2026-11-01
+```
+
 Run the tests with `uv run pytest`. They use made-up replies, so they need no key.
 
 ## Build the tables

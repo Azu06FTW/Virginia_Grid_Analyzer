@@ -36,14 +36,14 @@ def build_jobs(api_key: str, contact: str, days: int, alert_hours: int) -> list[
     ]
     jobs += [
         Job("open_meteo", name, partial(weather.fetch_weather, session, name, days))
-        for name in weather.DATASETS
+        for name in weather.RECENT
     ]
     alerts_start = now - timedelta(hours=alert_hours)
     jobs.append(Job("nws", "alerts", partial(fetch_alerts, session, contact, alerts_start)))
     return jobs
 
 
-def collect(store: Store, jobs: Sequence[Job]) -> dict[str, Any]:
+def collect(store: Store, jobs: Sequence[Job], kind: str = "recent") -> dict[str, Any]:
     """Return the run log. One dataset failing does not stop the others."""
     started = _now()
     run_id = uuid.uuid4().hex
@@ -83,6 +83,7 @@ def collect(store: Store, jobs: Sequence[Job]) -> dict[str, Any]:
 
     log = {
         "run_id": run_id,
+        "kind": kind,  # "recent" or "history"
         "started_at": started.isoformat(),
         "finished_at": _now().isoformat(),
         "status": "ok" if all(r["status"] == "ok" for r in results) else "failed",

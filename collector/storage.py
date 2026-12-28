@@ -8,6 +8,7 @@ from typing import Any, Protocol
 
 class Store(Protocol):
     def save(self, key: str, content: bytes) -> None: ...
+    def names(self, prefix: str) -> set[str]: ...
 
 
 class LocalStore:
@@ -19,6 +20,10 @@ class LocalStore:
         path.parent.mkdir(parents=True, exist_ok=True)
         with path.open("xb") as file:  # "x" refuses to overwrite an existing file
             file.write(content)
+
+    def names(self, prefix: str) -> set[str]:
+        files = (self.folder / prefix).rglob("*")
+        return {f.relative_to(self.folder).as_posix() for f in files if f.is_file()}
 
 
 def pack(record: dict[str, Any]) -> bytes:
@@ -33,3 +38,8 @@ class S3Store:
     def save(self, key: str, content: bytes) -> None:
         # IfNoneMatch refuses to overwrite an existing file
         self.client.put_object(Bucket=self.bucket, Key=key, Body=content, IfNoneMatch="*")
+
+    def names(self, prefix: str) -> set[str]:
+        pages = self.client.get_paginator("list_objects_v2")
+        found = pages.paginate(Bucket=self.bucket, Prefix=prefix)
+        return {item["Key"] for page in found for item in page.get("Contents", [])}

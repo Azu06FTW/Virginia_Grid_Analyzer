@@ -2,6 +2,7 @@
 
 import time
 from collections.abc import Iterator
+from datetime import date
 
 import requests
 
@@ -30,12 +31,38 @@ DATASETS = {
         "https://previous-runs-api.open-meteo.com/v1/forecast",
         "temperature_2m_previous_day1",
     ),
+    # Past temperatures, back to 2019 and earlier
+    "temperature_history": (
+        "https://archive-api.open-meteo.com/v1/archive",
+        "temperature_2m",
+    ),
 }
+RECENT = ("temperature", "temperature_day_ahead")  # Collected every hour
 FORECAST_DAYS = 3
 
 
 def fetch_weather(
     session: requests.Session, dataset: str, days: int, sleep: Sleep = time.sleep
+) -> Iterator[Page]:
+    """Yield the past days and the coming ones, for every city."""
+    period = [("past_days", str(days)), ("forecast_days", str(FORECAST_DAYS))]
+    return _fetch(session, dataset, period, days + FORECAST_DAYS, sleep)
+
+
+def fetch_weather_between(
+    session: requests.Session, dataset: str, first: date, last: date, sleep: Sleep = time.sleep
+) -> Iterator[Page]:
+    """Yield the days from first to last, for every city."""
+    period = [("start_date", first.isoformat()), ("end_date", last.isoformat())]
+    return _fetch(session, dataset, period, (last - first).days + 1, sleep)
+
+
+def _fetch(
+    session: requests.Session,
+    dataset: str,
+    period: list[tuple[str, str]],
+    days: int,
+    sleep: Sleep,
 ) -> Iterator[Page]:
     """Yield one reply covering every city, in the order of CITIES."""
     url, measure = DATASETS[dataset]
@@ -45,8 +72,7 @@ def fetch_weather(
         ("hourly", measure),
         ("temperature_unit", "fahrenheit"),
         ("timezone", "GMT"),
-        ("past_days", str(days)),
-        ("forecast_days", str(FORECAST_DAYS)),
+        *period,
     ]
     reply = get(session, "Open-Meteo", url, params, sleep=sleep)
     try:
@@ -57,7 +83,7 @@ def fetch_weather(
     except (KeyError, TypeError, ValueError):
         raise CollectError(f"{dataset}: Open-Meteo sent a reply in an unexpected form") from None
     yield Page(url, reply.text, sum(values), params)
-    expected = [(days + FORECAST_DAYS) * 24] * len(CITIES)
+    expected = [days * 24] * len(CITIES)
     if hours != expected or values != expected:
         raise CollectError(f"{dataset}: some cities or hours are missing")
     if empty:

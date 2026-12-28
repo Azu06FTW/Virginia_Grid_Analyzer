@@ -16,7 +16,7 @@ DAYS = 14
 QUERY = """
 select to_char(hour_utc, 'YYYY-MM-DD"T"HH24:MI"Z"'), demand_mwh
 from GRID.MARTS.FCT_DEMAND
-where area = %(area)s
+where area = %(area)s and quality = 'ok' -- The chart shows a gap for the others
 qualify hour_utc > dateadd('day', -%(days)s, max(hour_utc) over ())
 order by hour_utc
 """

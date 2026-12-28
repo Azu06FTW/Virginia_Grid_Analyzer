@@ -11,8 +11,21 @@ models:
         description: PJM for the whole grid, or an EIA zone code such as DOM.
         data_tests: [not_null]
       - name: demand_mwh
-        description: Electricity used in that hour, in megawatthours.
-        data_tests: [not_null]
+        description: Electricity used in that hour, in megawatthours, exactly as EIA sent it.
+        data_tests:
+          - not_null:
+              config:
+                where: "quality != 'missing'"
+      - name: quality
+        description: >
+          Use only the rows marked ok in totals and charts. The others are missing (EIA sent no
+          value), not above zero, or spike (over 3 times the month's usual level, or a jump there
+          and back within an hour).
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [ok, missing, not above zero, spike]
       - name: fetched_at
         description: When this value was collected from EIA.
         data_tests: [not_null]
