@@ -29,13 +29,14 @@ models:
       - name: quality
         description: >
           Use only the rows marked ok in totals and charts. The others are missing (EIA sent no
-          value), not above zero, or spike (over 3 times the month's usual level, or a jump there
-          and back within an hour).
+          value), not above zero, spike (over 3 times the month's usual level, or a jump there and
+          back within an hour), stuck (the same number for 6 hours or more), or known error
+          (checked by hand, see seeds/known_errors.csv).
         data_tests:
           - not_null
           - accepted_values:
               arguments:
-                values: [ok, missing, not above zero, spike]
+                values: [ok, missing, not above zero, spike, stuck, known error]
       - name: fetched_at
         description: When this value was collected from EIA.
         data_tests: [not_null]
@@ -157,3 +158,35 @@ models:
         description: Empty if EIA first sent the hour without a value.
       - name: change_percent
         description: Empty if the old value was zero or missing.
+  - name: fct_demand_by_year
+    description: Demand growth measures, one row per area and Eastern year.
+    columns:
+      - name: area
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_region')
+                field: area
+      - name: is_full_year
+        description: True when the year is over and at least 98% of its hours are ok.
+        data_tests: [not_null]
+      - name: base_load_mwh
+        description: The level that demand stays above 95% of the time.
+      - name: overnight_mwh
+        description: Average from midnight to 5 a.m. Eastern.
+      - name: load_factor
+        description: Average divided by peak.
+  - name: fct_weather_adjusted_demand
+    description: >
+      The DOM zone's daily demand beside what 2019 would have used in the same weather. The gap
+      between them is growth that temperature does not explain. It does not say what caused it.
+    columns:
+      - name: date_eastern
+        data_tests: [unique, not_null]
+      - name: average_mwh
+        description: The day's average hourly demand.
+      - name: expected_mwh
+        description: The average of the 10 days of 2019 closest in temperature.
+      - name: average_difference_f
+        description: How far those 10 days were in temperature. A large number means an unusual day.
