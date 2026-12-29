@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  addDays, countDays, findLimits, findPeak, formatTime, makeTicks, pickHours, startOfDay, toDays,
+  addDays, countDays, findLimits, findPeak, formatHour, formatHourDate, formatTime, makeTicks, pickHours, startOfDay, toDays,
 } from './demand.js'
 
 const iso = (time) => new Date(time).toISOString().slice(0, 13)
@@ -12,6 +12,12 @@ const make = (first_hour_utc, length) => ({
 it('shows times in Eastern, in winter and in summer', () => {
   expect(formatTime(Date.parse('2026-12-26T05:00Z'))).toContain('12 AM')
   expect(formatTime(Date.parse('2026-07-01T04:00Z'))).toContain('12 AM')
+})
+
+it('names an hour by its start and end, and midnight belongs to the day before', () => {
+  const lastHour = Date.parse('2025-06-25T04:00Z')
+  expect(formatHourDate(lastHour)).toBe('Jun 24, 2025')
+  expect(formatHour(lastHour).replaceAll('\u202f', ' ')).toBe('11 PM to 12 AM')
 })
 
 it('finds the start of a day, also when the clocks change', () => {

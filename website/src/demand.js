@@ -6,6 +6,7 @@ export const MOST_HOURLY_DAYS = 31 // Longer periods show one point per day
 const eastern = (options) => new Intl.DateTimeFormat('en-US', { timeZone: EASTERN, ...options })
 const dayFormat = eastern({ month: 'short', day: 'numeric' })
 const monthFormat = eastern({ month: 'short', year: 'numeric' })
+const yearFormat = eastern({ month: 'short', day: 'numeric', year: 'numeric' })
 const clockFormat = eastern({ hour: 'numeric' })
 const timeFormat = eastern({ weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric' })
 const fullFormat = eastern({ month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric' })
@@ -21,6 +22,11 @@ export const formatShortTime = (time) => shortFormat.format(time)
 export const formatFullTime = (time) => fullFormat.format(time)
 export const formatTime = (time) => timeFormat.format(time)
 export const formatDemand = (value) => `${Math.round(value).toLocaleString('en-US')} MWh`
+
+// Each value is named after the end of its hour. These say it as "Jun 24, 2025" and "5 PM to 6 PM"
+export const formatHourDate = (time) => yearFormat.format(time - HOUR)
+export const formatHour = (time) =>
+  `${clockFormat.format(time - HOUR)} to ${clockFormat.format(time)}`
 
 // Days are written as '2026-12-26', which is also what a date box uses
 export const formatDate = (date) => dateFormat.format(Date.parse(date))

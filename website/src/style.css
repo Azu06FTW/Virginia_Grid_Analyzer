@@ -85,6 +85,8 @@ th:last-child, td:last-child { text-align: right; }
 .text-table :is(th, td) { text-align: left; vertical-align: top; }
 
 .lead { max-width: 65ch; margin: 0 0 24px; font-size: 1.125rem; }
+.chart + h2 { margin-top: 28px; }
+.note button { margin: 8px 0 0; }
 .card + .card { margin-top: 24px; }
 
 .warning { padding-left: 12px; border-left: 4px solid var(--bad); }
@@ -94,8 +96,9 @@ th:last-child, td:last-child { text-align: right; }
 tbody th { font-weight: 400; }
 @media (max-width: 480px) {
   nav { gap: 0 16px; font-size: 0.875rem; }
-  .table-wide { font-size: 0.8125rem; }
-  .table-wide th, .table-wide td { padding-inline: 4px; }
+  .table-wide, .hours { font-size: 0.8125rem; }
+  :is(.table-wide, .hours) :is(th, td) { padding-inline: 4px; }
+  .hours td { white-space: nowrap; }
 }
 .card > .tiles { margin-top: 12px; }
 
