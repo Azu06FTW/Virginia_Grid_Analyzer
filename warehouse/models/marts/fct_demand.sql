@@ -12,7 +12,7 @@ with latest as (
     qualify row_number() over (
         partition by hour_utc, area
         order by fetched_at desc, file_name desc
-    ) >= 1
+    ) = 1
 
 ),
 
