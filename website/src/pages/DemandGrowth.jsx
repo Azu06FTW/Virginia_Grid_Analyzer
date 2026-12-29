@@ -68,11 +68,6 @@ function Growth({ result }) {
               </tbody>
             </table>
           </div>
-          <p className="note">
-            The two {first} numbers differ because one is measured and the other is estimated. To
-            test the method, no day of {first} was compared with days from its own month. A small
-            difference means that the method works.
-          </p>
           <DownloadCsv
             rows={weather} columns={['year', 'actual_mwh', 'expected_mwh']}
             name="dominion-demand-and-weather.csv"
