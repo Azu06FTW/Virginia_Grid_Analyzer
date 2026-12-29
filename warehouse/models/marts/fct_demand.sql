@@ -22,15 +22,17 @@ compared as (
         *,
         median(demand_mwh) over (partition by area, date_trunc('month', hour_utc)) as usual,
         demand_mwh - lag(demand_mwh) over (partition by area order by hour_utc) as from_previous,
-        demand_mwh - lead(demand_mwh) over (partition by area order by hour_utc) as from_next
+        demand_mwh - lead(demand_mwh) over (partition by area order by hour_utc) as from_next,
+        -- Goes up by one each time the value changes, so repeated values share a number
+        conditional_change_event(demand_mwh) over (partition by area order by hour_utc) as run_number
     from latest
 
 )
 
 select
-    hour_utc,
-    area,
-    demand_mwh,
+    compared.hour_utc,
+    compared.area,
+    compared.demand_mwh,
     case
         when demand_mwh is null then 'missing'
         when demand_mwh <= 0 then 'not above zero'
@@ -38,7 +40,12 @@ select
         -- A jump up and straight back down, or the reverse, by over a quarter of the usual level
         when from_previous * from_next > 0
             and least(abs(from_previous), abs(from_next)) > 0.25 * usual then 'spike'
+        when count(*) over (partition by compared.area, run_number) >= 6 then 'stuck'
+        when errors.area is not null then 'known error'
         else 'ok'
     end as quality,
-    fetched_at
+    compared.fetched_at
 from compared
+left join {{ ref('known_errors') }} as errors
+    on errors.area = compared.area
+    and compared.hour_utc between errors.first_hour and errors.last_hour

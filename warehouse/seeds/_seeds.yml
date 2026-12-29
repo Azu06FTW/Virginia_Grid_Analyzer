@@ -14,3 +14,11 @@ seeds:
     description: EIA's fuel codes for PJM. NG here means natural gas.
   - name: locations
     description: The cities in collector/weather.py, in the same order.
+  - name: known_errors
+    description: >
+      Hours where EIA's demand for an area is wrong but looks possible, so no rule can catch it.
+      Add a line only after checking it by hand, and say how it was found.
+    config:
+      column_types:
+        first_hour: timestamp_ntz
+        last_hour: timestamp_ntz
