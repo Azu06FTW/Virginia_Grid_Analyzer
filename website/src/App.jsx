@@ -2,12 +2,14 @@ import { useEffect } from 'react'
 import { HashRouter, NavLink, Route, Routes, useLocation } from 'react-router'
 import DataHealth from './pages/DataHealth.jsx'
 import DemandGrowth from './pages/DemandGrowth.jsx'
+import Method from './pages/Method.jsx'
 import Overview from './pages/Overview.jsx'
 
 const PAGES = [
   { path: '/', name: 'Overview', page: <Overview /> },
   { path: '/demand-growth', name: 'Demand growth', page: <DemandGrowth /> },
   { path: '/data-health', name: 'Data health', page: <DataHealth /> },
+  { path: '/method', name: 'Method', page: <Method /> },
 ]
 
 /** Each page gets its own title and starts at the top. */
