@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  beyondWeather, describeChange, formatChange, rankZones, toBars, toCsv,
+  beyondWeather, describeChange, describeGap, formatChange, rankZones, toBars, toCsv,
 } from './growth.js'
 
 const zone = (area, average) => ({ area, average, is_zone: true })
@@ -43,6 +43,8 @@ it('shows the direction of a change, and says when there is none to show', () =>
 it('puts a change into words', () => {
   expect(describeChange(0.3181)).toBe('rose 31.8%')
   expect(describeChange(-0.0712)).toBe('fell 7.1%')
+  expect(describeGap(0.336)).toBe('33.6% above')
+  expect(describeGap(-0.02)).toBe('2.0% below')
 })
 
 it('writes CSV that survives commas, quotes and empty values', () => {

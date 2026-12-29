@@ -7,11 +7,15 @@ const dayFormat = new Intl.DateTimeFormat('en-US', {
 const timeFormat = new Intl.DateTimeFormat('en-US', {
   timeZone: EASTERN, weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric',
 })
+const shortFormat = new Intl.DateTimeFormat('en-US', {
+  timeZone: EASTERN, month: 'short', day: 'numeric', hour: 'numeric',
+})
 const hourFormat = new Intl.DateTimeFormat('en-US', {
   timeZone: EASTERN, hour: 'numeric', hourCycle: 'h23',
 })
 
 export const formatDay = (time) => dayFormat.format(time)
+export const formatShortTime = (time) => shortFormat.format(time)
 export const formatTime = (time) => timeFormat.format(time)
 export const formatDemand = (value) => `${value.toLocaleString('en-US')} MWh`
 
