@@ -1,5 +1,6 @@
 """Compare our data with separate sources: EIA's download files, Dominion's own
 peaks and airport weather stations. Also work out some totals a second way.
+The results are saved in outside_checks.json, for the website's Data health page.
 
 Run with: uv run --group warehouse --env-file .env python warehouse/check_sources.py
 """
@@ -12,7 +13,9 @@ import time
 from collections import defaultdict
 from collections.abc import Iterator
 from concurrent.futures import ThreadPoolExecutor
+from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
+from pathlib import Path
 from zoneinfo import ZoneInfo
 
 import requests
@@ -50,7 +53,23 @@ WEATHER_MONTHS = ((2019, 1), (2019, 7), (2022, 1), (2022, 7), (2025, 1), (2025, 
 WAITS = (0, 15, 30, 45)  # Seconds; the station service limits how fast we may ask
 MOST_DEGREES = 3.0  # Fahrenheit, on average
 
+RESULTS = Path(__file__).resolve().parent / "outside_checks.json"
+
 Hourly = dict[tuple[str, datetime], float]
+
+
+@dataclass
+class Check:
+    """One comparison: details for the terminal, and a sentence for the website."""
+
+    name: str
+    passed: bool = True
+    result: str = ""
+    lines: list[str] = field(default_factory=list)
+
+    def add(self, ok: bool, text: str) -> None:
+        self.passed &= ok
+        self.lines.append(f"  {'ok  ' if ok else 'FAIL'} {text}")
 
 
 def read_csv(url: str, params: list[tuple[str, str]] | None = None) -> Iterator[dict[str, str]]:
@@ -85,12 +104,12 @@ def eia_file(kind: str, half_year: str) -> tuple[Hourly, set[tuple[str, datetime
     return found, blank
 
 
-def check_demand(cursor) -> bool:
+def check_demand(cursor) -> Check:
     jobs = [(kind, half) for half in HALF_YEARS for kind in ("SUBREGION", "BALANCE")]
     with ThreadPoolExecutor(4) as pool:
         files = list(pool.map(lambda job: eia_file(*job), jobs))
-    passed = True
-    print("Demand: our table against EIA's download files")
+    check = Check("Demand against EIA's download files")
+    compared = differences = 0
     for (kind, half), (theirs, blank) in zip(jobs, files, strict=True):
         hours = [hour for _, hour in theirs]
         cursor.execute(
@@ -107,16 +126,20 @@ def check_demand(cursor) -> bool:
         only_theirs = len(theirs.keys() - both)
         problems = len(different) + only_ours + only_theirs
         ok = problems <= MOST_DIFFERENT * len(theirs)
-        passed &= ok
-        print(
-            f"  {'ok  ' if ok else 'FAIL'} {half} {'zones' if kind == 'SUBREGION' else 'PJM  '}:"
+        compared += len(both)
+        differences += problems
+        check.add(
+            ok,
+            f"{half} {'zones' if kind == 'SUBREGION' else 'PJM  '}:"
             f" {len(both):,} hours compared, {len(different)} different,"
             f" {only_ours} only in ours, {only_theirs} only in the file,"
-            f" {estimates} blank in the file"
+            f" {estimates} blank in the file",
         )
         for area, hour in sorted(different)[:3]:
-            print(f"       {area} {hour}: {ours[(area, hour)]:g}, file {theirs[(area, hour)]:g}")
-    return passed
+            values = f"{ours[(area, hour)]:g}, file {theirs[(area, hour)]:g}"
+            check.lines.append(f"       {area} {hour}: {values}")
+    check.result = f"{compared:,} hourly values compared, {differences:,} differences"
+    return check
 
 
 def dominion_peaks() -> dict[str, tuple[datetime, float]]:
@@ -134,7 +157,7 @@ def dominion_peaks() -> dict[str, tuple[datetime, float]]:
     return found
 
 
-def check_peaks(cursor) -> bool:
+def check_peaks(cursor) -> Check:
     cursor.execute(
         """
         select to_char(hours.date_eastern, 'YYYY-MM') as peak_month,
@@ -150,24 +173,26 @@ def check_peaks(cursor) -> bool:
     ours = {month: (hour, float(size)) for month, hour, size in cursor.fetchall()}
     theirs = dominion_peaks()
     months = sorted(month for month in theirs if month >= "2019-01")
-    print("Peaks: our monthly DOM peaks against Dominion's own file")
+    check = Check("Monthly peaks against Dominion's own file")
     missing = [month for month in months if month not in ours]
     if missing or not months:
-        print(f"  FAIL months missing from our table: {missing or 'all'}")
-        return False
+        check.result = f"months missing from our table: {missing or 'all'}"
+        check.add(False, check.result)
+        return check
     gaps = {month: ours[month][1] / theirs[month][1] - 1 for month in months}
     same_hour = sum(ours[month][0] == theirs[month][0] for month in months)
     worst = max(months, key=lambda month: abs(gaps[month]))
     ok = abs(gaps[worst]) <= MOST_PEAK_GAP and same_hour >= LEAST_SAME_HOUR * len(months)
-    print(
-        f"  {'ok  ' if ok else 'FAIL'} {len(months)} months, {same_hour} with the same peak hour,"
+    check.result = (
+        f"{len(months)} months, {same_hour} with the same peak hour,"
         f" {sum(abs(gap) <= 0.01 for gap in gaps.values())} within 1%,"
         f" largest gap {gaps[worst]:+.2%} in {worst}"
     )
-    return ok
+    check.add(ok, check.result)
+    return check
 
 
-def check_calculation(cursor) -> bool:
+def check_calculation(cursor) -> Check:
     """Work out DOM's monthly totals from the raw replies in Python, without dbt or our tables."""
     year = CALCULATED_YEAR
     cursor.execute(
@@ -205,12 +230,13 @@ def check_calculation(cursor) -> bool:
     again = {month: (len(found), sum(found), max(found)) for month, found in python.items()}
     different = [month for month in range(1, 13) if sql.get(month) != again.get(month)]
     ok = not different and len(sql) == 12
-    print(f"Calculation: DOM's {year} totals in SQL against the same in Python")
-    print(
-        f"  {'ok  ' if ok else 'FAIL'} {len(sql)} months, {len(different)} different,"
+    check = Check(f"Dominion's {year} totals, worked out a second way")
+    check.result = (
+        f"{len(sql)} months, {len(different)} different,"
         f" {sum(total for _, total, _ in sql.values()):,} MWh in the year"
     )
-    return ok
+    check.add(ok, check.result)
+    return check
 
 
 def station_temperatures(year: int, month: int) -> Hourly:
@@ -232,7 +258,7 @@ def station_temperatures(year: int, month: int) -> Hourly:
     return found
 
 
-def check_weather(cursor) -> bool:
+def check_weather(cursor) -> Check:
     gaps: dict[str, list[float]] = defaultdict(list)
     codes = list(AIRPORTS)
     for year, month in WEATHER_MONTHS:
@@ -253,30 +279,42 @@ def check_weather(cursor) -> bool:
             key = (codes[index], hour)
             if degrees is not None and key in theirs:
                 gaps[codes[index]].append(degrees - theirs[key])
-    passed = True
-    print("Weather: our temperatures against airport stations")
+    check = Check("Temperatures against airport weather stations")
+    sizes = []
     for code, city in AIRPORTS.items():
         found = gaps[code]
         if not found:
-            print(f"  FAIL {city} ({code}): nothing to compare")
-            passed = False
+            check.add(False, f"{city} ({code}): nothing to compare")
             continue
         size = sum(map(abs, found)) / len(found)
-        ok = size < MOST_DEGREES
-        passed &= ok
-        print(
-            f"  {'ok  ' if ok else 'FAIL'} {city} ({code}): {len(found):,} hours,"
-            f" average gap {size:.1f} F, ours {sum(found) / len(found):+.1f} F"
+        sizes.append(size)
+        check.add(
+            size < MOST_DEGREES,
+            f"{city} ({code}): {len(found):,} hours,"
+            f" average gap {size:.1f} F, ours {sum(found) / len(found):+.1f} F",
         )
-    return passed
+    if sizes:
+        check.result = f"{len(sizes)} cities, largest average gap {max(sizes):.1f} F"
+    else:
+        check.result = "nothing to compare"
+    return check
 
 
 def main() -> int:
-    with connect() as connection:
-        cursor = connection.cursor()
-        checks = (check_demand, check_peaks, check_calculation, check_weather)
-        results = [check(cursor) for check in checks]
-    return 0 if all(results) else 1
+    jobs = (check_demand, check_peaks, check_calculation, check_weather)
+    # They mostly wait for other services, so run them at the same time
+    with connect() as connection, ThreadPoolExecutor(len(jobs)) as pool:
+        checks = list(pool.map(lambda job: job(connection.cursor()), jobs))
+    for check in checks:
+        print(check.name, *check.lines, sep="\n")
+    saved = {
+        "checked_at": datetime.now(UTC).isoformat(timespec="seconds"),
+        "checks": [
+            {"name": check.name, "passed": check.passed, "result": check.result} for check in checks
+        ],
+    }
+    RESULTS.write_text(json.dumps(saved, indent=2) + "\n", encoding="utf-8", newline="\n")
+    return 0 if all(check.passed for check in checks) else 1
 
 
 if __name__ == "__main__":

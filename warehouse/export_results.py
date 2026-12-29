@@ -4,12 +4,18 @@ Run with: uv run --group warehouse --env-file .env python warehouse/export_resul
 """
 
 import json
+import os
 from datetime import UTC, datetime
 from pathlib import Path
 
 from connection import connect
+from health import get_health
 
-WEBSITE_DATA = Path(__file__).resolve().parent.parent / "website" / "public" / "data"
+FOLDER = Path(__file__).resolve().parent
+WEBSITE_DATA = FOLDER.parent / "website" / "public" / "data"
+# What dbt wrote about its last run. The Docker image keeps it in another folder.
+RUN_RESULTS = Path(os.environ.get("DBT_TARGET_PATH", FOLDER / "target")) / "run_results.json"
+OUTSIDE_CHECKS = FOLDER / "outside_checks.json"  # Written by check_sources.py
 AREA = "DOM"
 DAYS = 14
 
@@ -85,7 +91,11 @@ def export_all(folder: Path) -> None:
     with connect() as connection:
         cursor = connection.cursor()
         # Fetch everything before saving anything, so the files always belong together
-        results = {"demand.json": get_demand(cursor), "growth.json": get_growth(cursor)}
+        results = {
+            "demand.json": get_demand(cursor),
+            "growth.json": get_growth(cursor),
+            "health.json": get_health(cursor, RUN_RESULTS, OUTSIDE_CHECKS),
+        }
     for name, result in results.items():
         save(folder, name, result)
 

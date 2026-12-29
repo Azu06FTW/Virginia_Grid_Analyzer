@@ -1,0 +1,25 @@
+{
+  "checked_at": "2026-12-29T06:23:18+00:00",
+  "checks": [
+    {
+      "name": "Demand against EIA's download files",
+      "passed": true,
+      "result": "457,109 hourly values compared, 0 differences"
+    },
+    {
+      "name": "Monthly peaks against Dominion's own file",
+      "passed": true,
+      "result": "95 months, 90 with the same peak hour, 84 within 1%, largest gap -1.68% in 2019-05"
+    },
+    {
+      "name": "Dominion's 2025 totals, worked out a second way",
+      "passed": true,
+      "result": "12 months, 0 different, 134,540,813 MWh in the year"
+    },
+    {
+      "name": "Temperatures against airport weather stations",
+      "passed": true,
+      "result": "9 cities, largest average gap 2.7 F"
+    }
+  ]
+}

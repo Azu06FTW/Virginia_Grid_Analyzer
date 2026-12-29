@@ -16,6 +16,11 @@ export function describeChange(value) {
   return `${value < 0 ? 'fell' : 'rose'} ${percent.format(Math.abs(value)).replace('+', '')}`
 }
 
+/** The same change as a distance: "33.6% above" or "2.0% below". */
+export function describeGap(value) {
+  return `${percent.format(Math.abs(value)).replace('+', '')} ${value < 0 ? 'below' : 'above'}`
+}
+
 /** The zones that can be compared, largest rise first. */
 export function rankZones(areas, measure) {
   return areas

@@ -5,8 +5,8 @@ import { formatDemand } from './demand.js'
 import { formatChange } from './growth.js'
 
 const LINES = [
-  { key: 'expected_mwh', label: 'As in 2019, same weather', color: 'var(--context)' },
-  { key: 'actual_mwh', label: 'What was used', color: 'var(--series-1)' },
+  { key: 'expected_mwh', label: 'Estimate: 2019 habits, same weather', color: 'var(--context)' },
+  { key: 'actual_mwh', label: 'Really used', color: 'var(--series-1)' },
 ]
 const STEP = 4000
 
@@ -16,8 +16,8 @@ function WeatherTooltip({ active, payload }) {
   return (
     <div className="tooltip">
       <strong>{row.year}</strong>
-      <span>Used: {formatDemand(row.actual_mwh)}</span>
-      <span>As in 2019: {formatDemand(row.expected_mwh)}</span>
+      <span>Really used: {formatDemand(row.actual_mwh)}</span>
+      <span>Estimate with 2019 habits: {formatDemand(row.expected_mwh)}</span>
       <span>Difference: {formatChange(row.actual_mwh / row.expected_mwh - 1)}</span>
     </div>
   )

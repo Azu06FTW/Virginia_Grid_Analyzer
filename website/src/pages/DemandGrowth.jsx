@@ -4,7 +4,7 @@ import Status from '../Status.jsx'
 import WeatherChart from '../WeatherChart.jsx'
 import { formatDemand } from '../demand.js'
 import {
-  MEASURES, beyondWeather, describeChange, formatChange, rankZones, toBars,
+  MEASURES, beyondWeather, describeChange, describeGap, formatChange, rankZones, toBars,
 } from '../growth.js'
 import { useResult } from '../useResult.js'
 
@@ -39,21 +39,22 @@ function Growth({ result }) {
       <section className="card">
         <h2>Is it just the weather?</h2>
         <p className="note">
-          Average megawatthours per hour in Dominion&rsquo;s zone, next to what the same weather
-          would have needed in {first}.
+          Average megawatthours per hour in Dominion&rsquo;s zone. The blue line was measured. The
+          gray line never happened. It is an estimate of what people would have used in each
+          year&rsquo;s weather with the habits of {first}.
         </p>
         <WeatherChart rows={weather} />
         <p>
-          In {last}, the difference was <strong>{formatChange(beyondWeather(weather))}</strong>. Both
-          lines had the same temperatures. So the weather does not
-          explain the change.
+          In {last}, real use was <strong>{describeGap(beyondWeather(weather))}</strong> the
+          estimate. The estimate already includes that year&rsquo;s temperatures, so they do not
+          explain the gap.
         </p>
         <details>
           <summary>Show the numbers as a table</summary>
           <div className="table-scroll">
             <table>
               <thead>
-                <tr><th>Year</th><th>Used</th><th>As in {first}</th><th>Difference</th></tr>
+                <tr><th>Year</th><th>Really used</th><th>Estimate</th><th>Difference</th></tr>
               </thead>
               <tbody>
                 {weather.map((row) => (
@@ -67,6 +68,11 @@ function Growth({ result }) {
               </tbody>
             </table>
           </div>
+          <p className="note">
+            The two {first} numbers differ because one is measured and the other is estimated. To
+            test the method, no day of {first} was compared with days from its own month. A small
+            difference means that the method works.
+          </p>
           <DownloadCsv
             rows={weather} columns={['year', 'actual_mwh', 'expected_mwh']}
             name="dominion-demand-and-weather.csv"
@@ -99,7 +105,7 @@ function Growth({ result }) {
         </dl>
         <table className="bars">
           <caption>
-            Change in {EXPLAINED[measure]}, {first} to {last}
+            Change in {EXPLAINED[measure]}, {first} to {last}, not adjusted for weather
           </caption>
           <thead className="visually-hidden">
             <tr><th>Zone</th><th>Bar</th><th>Change</th></tr>
