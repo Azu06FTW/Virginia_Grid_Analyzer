@@ -28,7 +28,7 @@ describe('toBars', () => {
 
 it('compares the last year with 2019 in the same weather', () => {
   const weather = [
-    { year: 2019, actual_mwh: 100, expected_mwh: 100 },
+    { year: 2024, actual_mwh: 100, expected_mwh: 100 },
     { year: 2025, actual_mwh: 120, expected_mwh: 80 },
   ]
   expect(beyondWeather(weather)).toBeCloseTo(0.5)

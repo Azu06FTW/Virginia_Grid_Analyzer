@@ -41,10 +41,11 @@ where growth.year = %(year)s
 order by growth.area
 """
 
+# Starts after 2019, because the estimate is made from 2019 itself
 WEATHER = """
 select year(date_eastern) as year, avg(average_mwh), avg(expected_mwh)
 from GRID.MARTS.FCT_WEATHER_ADJUSTED_DEMAND
-where year <= %(year)s
+where year > 2019 and year <= %(year)s
 group by year
 order by year
 """
