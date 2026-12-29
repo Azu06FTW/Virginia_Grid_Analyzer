@@ -118,8 +118,6 @@ select, button, input {
 }
 button { margin-top: 12px; font-size: 0.875rem; cursor: pointer; }
 
-.shortcuts { display: flex; flex-wrap: wrap; gap: 8px; margin: -8px 0 20px; }
-.shortcuts button { margin: 0; }
 h3 { margin: 0 0 12px; font-size: 1rem; }
 
 .tiles {
