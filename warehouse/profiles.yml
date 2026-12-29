@@ -15,3 +15,9 @@ virginia_grid:
     prod:
       <<: *connection
       schema: PROD
+    # Tests pull requests. This login can only read the raw data and build in its own database.
+    ci:
+      <<: *connection
+      role: GRID_CI
+      database: GRID_CI
+      schema: CI
