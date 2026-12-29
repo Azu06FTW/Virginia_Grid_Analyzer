@@ -5,7 +5,7 @@ import DownloadCsv from '../DownloadCsv.jsx'
 import Status from '../Status.jsx'
 import {
   MOST_HOURLY_DAYS, addDays, average, countDays, findLimits, findPeak, formatDate, formatDemand,
-  formatFullTime, formatTime, pickHours, toDays,
+  formatFullTime, pickHours, toDays,
 } from '../demand.js'
 import { useResult } from '../useResult.js'
 
@@ -40,25 +40,6 @@ function Chosen({ result, from, to }) {
         {' '}The scale does not start at zero.
       </p>
       <DemandChart points={points} first={from} days={days} isHourly={isHourly} />
-      <h3>{isHourly ? 'Every hour' : 'Every day'}, newest first</h3>
-      <div className="table-scroll">
-        <table>
-          <thead>
-            <tr>
-              <th>{isHourly ? 'Hour ending (Eastern)' : 'Day'}</th>
-              <th>{isHourly ? 'Demand' : 'Average hour'}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {points.toReversed().map((point) => (
-              <tr key={point.time}>
-                <td>{isHourly ? formatTime(point.time) : formatDate(point.date)}</td>
-                <td>{point.demand === null ? 'Missing' : formatDemand(point.demand)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
       <DownloadCsv
         rows={rows} columns={Object.keys(rows[0])}
         name={`dominion-demand-${from}-to-${to}.csv`}
@@ -81,20 +62,20 @@ function Demand({ result }) {
 
   return (
     <section className="card">
-      <h2>Choose the dates</h2>
+      <h2>Which dates do you want to see?</h2>
       <p className="note">
         There is data from {range}. EIA publishes zone demand late, often by a day or more.
       </p>
       <div className="filters">
         <label>
-          From
+          From date
           <input
             type="date" value={from} min={limits.first} max={limits.last}
             onChange={(event) => setFrom(event.target.value)}
           />
         </label>
         <label>
-          To
+          To date
           <input
             type="date" value={to} min={limits.first} max={limits.last}
             onChange={(event) => setTo(event.target.value)}
