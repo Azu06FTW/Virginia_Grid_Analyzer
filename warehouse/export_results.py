@@ -5,7 +5,7 @@ Run with: uv run --group warehouse --env-file .env python warehouse/export_resul
 
 import json
 import os
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 from connection import connect
@@ -17,13 +17,11 @@ WEBSITE_DATA = FOLDER.parent / "website" / "public" / "data"
 RUN_RESULTS = Path(os.environ.get("DBT_TARGET_PATH", FOLDER / "target")) / "run_results.json"
 OUTSIDE_CHECKS = FOLDER / "outside_checks.json"  # Written by check_sources.py
 AREA = "DOM"
-DAYS = 14
 
 DEMAND = """
-select to_char(hour_utc, 'YYYY-MM-DD"T"HH24:MI"Z"'), demand_mwh
+select hour_utc, demand_mwh
 from GRID.MARTS.FCT_DEMAND
 where area = %(area)s and quality = 'ok' -- The chart shows a gap for the others
-qualify hour_utc > dateadd('day', -%(days)s, max(hour_utc) over ())
 order by hour_utc
 """
 
@@ -54,16 +52,23 @@ order by year
 def save(folder: Path, name: str, result: dict) -> None:
     folder.mkdir(parents=True, exist_ok=True)
     result = {"made_at": datetime.now(UTC).isoformat(timespec="seconds"), **result}
-    (folder / name).write_text(json.dumps(result), encoding="utf-8")
+    (folder / name).write_text(json.dumps(result, separators=(",", ":")), encoding="utf-8")
     print(f"{name}: saved", flush=True)
 
 
 def get_demand(cursor) -> dict:
-    found = cursor.execute(DEMAND, {"area": AREA, "days": DAYS}).fetchall()
+    """Every hour since 2019. Only the first hour is named, which keeps the file small."""
+    found = dict(cursor.execute(DEMAND, {"area": AREA}).fetchall())
     if not found:
         raise SystemExit(f"No demand rows for {AREA}; the old files were kept")
-    rows = [{"hour_utc": hour, "demand_mwh": int(demand)} for hour, demand in found]
-    return {"area": AREA, "data_up_to": rows[-1]["hour_utc"], "rows": rows}
+    first, last = min(found), max(found)
+    hours = [first + timedelta(hours=n) for n in range((last - first) // timedelta(hours=1) + 1)]
+    return {
+        "area": AREA,
+        "first_hour_utc": f"{first:%Y-%m-%dT%H:%MZ}",
+        # Empty where the hour is missing or its value cannot be right
+        "demand_mwh": [int(found[hour]) if hour in found else None for hour in hours],
+    }
 
 
 def get_growth(cursor) -> dict:
@@ -93,7 +98,7 @@ def export_all(folder: Path) -> None:
         cursor = connection.cursor()
         # Fetch everything before saving anything, so the files always belong together
         results = {
-            "demand.json": get_demand(cursor),
+            "demand-hours.json": get_demand(cursor),
             "growth.json": get_growth(cursor),
             "health.json": get_health(cursor, RUN_RESULTS, OUTSIDE_CHECKS),
         }
