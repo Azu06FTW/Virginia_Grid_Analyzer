@@ -1,7 +1,7 @@
 import {
   CartesianGrid, Line, LineChart, ReferenceDot, ResponsiveContainer, Tooltip, XAxis, YAxis,
 } from 'recharts'
-import { dayTicks, findPeak, formatDay, formatDemand, formatTime } from './demand.js'
+import { findPeak, formatDate, formatDemand, formatTime, makeTicks, startOfDay } from './demand.js'
 
 const STEP = 2000
 
@@ -11,19 +11,21 @@ function DemandTooltip({ active, payload }) {
   return (
     <div className="tooltip">
       <strong>{formatDemand(point.demand)}</strong>
-      <span>Hour ending {formatTime(point.time)}</span>
+      <span>{point.date ? `Average on ${formatDate(point.date)}` : `Hour ending ${formatTime(point.time)}`}</span>
     </div>
   )
 }
 
-export default function DemandChart({ points }) {
+export default function DemandChart({ points, first, days, isHourly }) {
   const peak = findPeak(points)
   const values = points.map((point) => point.demand).filter((value) => value !== null)
   const low = Math.floor(Math.min(...values) / STEP) * STEP
   const high = Math.ceil((peak.demand + STEP / 2) / STEP) * STEP
   const ticks = []
   for (let value = low; value <= high; value += STEP) ticks.push(value)
-  const middle = (points[0].time + points.at(-1).time) / 2
+  const times = makeTicks(first, days)
+  const start = startOfDay(first)
+  const middle = (start + points.at(-1).time) / 2
   const anchor = peak.time > middle ? 'end' : 'start'
 
   return (
@@ -32,8 +34,8 @@ export default function DemandChart({ points }) {
         <LineChart data={points} margin={{ top: 16, right: 16, bottom: 0, left: 0 }}>
           <CartesianGrid vertical={false} stroke="var(--grid)" />
           <XAxis
-            dataKey="time" type="number" scale="time" domain={['dataMin', 'dataMax']}
-            ticks={dayTicks(points)} tickFormatter={formatDay} tickLine={false} minTickGap={12}
+            dataKey="time" type="number" scale="time" domain={[start, 'dataMax']}
+            ticks={times.ticks} tickFormatter={times.format} tickLine={false} minTickGap={12}
             stroke="var(--axis)" tick={{ fill: 'var(--text-secondary)', fontSize: 12 }}
           />
           <YAxis
@@ -55,7 +57,7 @@ export default function DemandChart({ points }) {
                 className="peak-label" textAnchor={anchor}
                 x={viewBox.x + viewBox.width / 2} y={viewBox.y - 8}
               >
-                Highest: {formatDemand(peak.demand)}
+                {isHourly ? 'Highest' : 'Highest daily average'}: {formatDemand(peak.demand)}
               </text>
             )}
           />
