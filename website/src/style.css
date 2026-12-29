@@ -96,8 +96,9 @@ th:last-child, td:last-child { text-align: right; }
 tbody th { font-weight: 400; }
 @media (max-width: 480px) {
   nav { gap: 0 16px; font-size: 0.875rem; }
-  .table-wide { font-size: 0.8125rem; }
-  .table-wide th, .table-wide td { padding-inline: 4px; }
+  .table-wide, .hours { font-size: 0.8125rem; }
+  :is(.table-wide, .hours) :is(th, td) { padding-inline: 4px; }
+  .hours td { white-space: nowrap; }
 }
 .card > .tiles { margin-top: 12px; }
 
