@@ -143,3 +143,17 @@ models:
     columns:
       - name: city
         data_tests: [unique, not_null]
+  - name: fct_revisions
+    description: >
+      One row each time EIA changed a value after we first collected it. The current value is in
+      the other fact tables.
+    columns:
+      - name: hour_utc
+        data_tests: [not_null]
+      - name: seen_at
+        description: When we first saw the new value.
+        data_tests: [not_null]
+      - name: old_mwh
+        description: Empty if EIA first sent the hour without a value.
+      - name: change_percent
+        description: Empty if the old value was zero or missing.
