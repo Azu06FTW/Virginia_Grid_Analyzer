@@ -1,15 +1,19 @@
-"""Compare our data with separate sources: EIA's download files and airport weather stations.
+"""Compare our data with separate sources: EIA's download files, Dominion's own
+peaks and airport weather stations. Also work out some totals a second way.
 
 Run with: uv run --group warehouse --env-file .env python warehouse/check_sources.py
 """
 
 import csv
+import json
+import re
 import sys
 import time
 from collections import defaultdict
 from collections.abc import Iterator
 from concurrent.futures import ThreadPoolExecutor
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
+from zoneinfo import ZoneInfo
 
 import requests
 from connection import connect
@@ -17,6 +21,17 @@ from connection import connect
 EIA_FILES = "https://www.eia.gov/electricity/gridmonitor/sixMonthFiles/EIA930_{}_{}.csv"
 HALF_YEARS = ("2019_Jan_Jun", "2021_Jul_Dec", "2024_Jan_Jun", "2025_Jan_Jun", "2026_Jan_Jun")
 MOST_DIFFERENT = 0.001  # EIA may have corrected a few hours since we collected them
+
+PEAKS = (
+    "https://www.dominionenergy.com/legacy/data/elec-transmission/pjm/"
+    "domedc_load_submission_hourly_load_metered_monthly_peaks.txt"
+)
+# Both sources measure the zone, but not in exactly the same way
+MOST_PEAK_GAP = 0.02
+LEAST_SAME_HOUR = 0.9
+
+EASTERN = ZoneInfo("America/New_York")
+CALCULATED_YEAR = 2025
 
 STATIONS = "https://mesonet.agron.iastate.edu/cgi-bin/request/asos.py"
 # In the order of collector/weather.py, which is the order of the saved replies
@@ -104,6 +119,100 @@ def check_demand(cursor) -> bool:
     return passed
 
 
+def dominion_peaks() -> dict[str, tuple[datetime, float]]:
+    """Return the hour (UTC) and size of each month's peak, from Dominion's own file."""
+    reply = requests.get(PEAKS, timeout=(10, 60))
+    reply.raise_for_status()
+    found = {}
+    line = re.compile(r'(\d+/\d+/\d{4})\s+(\d\d)00 (EST|EDT)\s+"([\d,.]+)"')
+    for text in reply.text.splitlines():
+        if match := line.match(text.strip()):  # The two summary lines start with a name instead
+            day, hour, zone, size = match.groups()
+            date = datetime.strptime(day, "%m/%d/%Y")
+            utc = date + timedelta(hours=int(hour) + (4 if zone == "EDT" else 5))
+            found[date.strftime("%Y-%m")] = (utc, float(size.replace(",", "")))
+    return found
+
+
+def check_peaks(cursor) -> bool:
+    cursor.execute(
+        """
+        select to_char(hours.date_eastern, 'YYYY-MM') as peak_month,
+            demand.hour_utc, demand.demand_mwh
+        from GRID.MARTS.FCT_DEMAND as demand
+        inner join GRID.MARTS.DIM_DATETIME as hours on hours.hour_utc = demand.hour_utc
+        where demand.area = 'DOM' and demand.quality = 'ok'
+        qualify row_number() over (
+            partition by peak_month order by demand.demand_mwh desc, demand.hour_utc
+        ) = 1
+        """
+    )
+    ours = {month: (hour, float(size)) for month, hour, size in cursor.fetchall()}
+    theirs = dominion_peaks()
+    months = sorted(month for month in theirs if month >= "2019-01")
+    print("Peaks: our monthly DOM peaks against Dominion's own file")
+    missing = [month for month in months if month not in ours]
+    if missing or not months:
+        print(f"  FAIL months missing from our table: {missing or 'all'}")
+        return False
+    gaps = {month: ours[month][1] / theirs[month][1] - 1 for month in months}
+    same_hour = sum(ours[month][0] == theirs[month][0] for month in months)
+    worst = max(months, key=lambda month: abs(gaps[month]))
+    ok = abs(gaps[worst]) <= MOST_PEAK_GAP and same_hour >= LEAST_SAME_HOUR * len(months)
+    print(
+        f"  {'ok  ' if ok else 'FAIL'} {len(months)} months, {same_hour} with the same peak hour,"
+        f" {sum(abs(gap) <= 0.01 for gap in gaps.values())} within 1%,"
+        f" largest gap {gaps[worst]:+.2%} in {worst}"
+    )
+    return ok
+
+
+def check_calculation(cursor) -> bool:
+    """Work out DOM's monthly totals from the raw replies in Python, without dbt or our tables."""
+    year = CALCULATED_YEAR
+    cursor.execute(
+        """
+        select content:fetched_at::string, content:reply::string
+        from GRID.RAW.REPLIES
+        where content:dataset = 'pjm_zones'
+            and (contains(content:reply::string, %s) or contains(content:reply::string, %s))
+        order by content:fetched_at::timestamp_tz, file_name
+        """,
+        (f'"{year}-', f'"{year + 1}-01-01T'),
+    )
+    values = {}  # A later fetch replaces an earlier one
+    for _, reply in cursor:
+        for row in json.loads(reply)["response"]["data"]:
+            if row["subba"] == "DOM" and row["value"] is not None:
+                values[row["period"]] = int(row["value"])
+    python: dict[int, list[int]] = defaultdict(list)
+    for period, value in values.items():
+        end = datetime.strptime(period, "%Y-%m-%dT%H").replace(tzinfo=UTC)
+        start = (end - timedelta(hours=1)).astimezone(EASTERN)
+        if start.year == year:
+            python[start.month].append(value)
+    cursor.execute(
+        """
+        select hours.month, count(*), sum(demand.demand_mwh), max(demand.demand_mwh)
+        from GRID.MARTS.FCT_DEMAND as demand
+        inner join GRID.MARTS.DIM_DATETIME as hours on hours.hour_utc = demand.hour_utc
+        where demand.area = 'DOM' and demand.demand_mwh is not null and hours.year = %s
+        group by hours.month
+        """,
+        (year,),
+    )
+    sql = {month: (hours, int(total), int(peak)) for month, hours, total, peak in cursor.fetchall()}
+    again = {month: (len(found), sum(found), max(found)) for month, found in python.items()}
+    different = [month for month in range(1, 13) if sql.get(month) != again.get(month)]
+    ok = not different and len(sql) == 12
+    print(f"Calculation: DOM's {year} totals in SQL against the same in Python")
+    print(
+        f"  {'ok  ' if ok else 'FAIL'} {len(sql)} months, {len(different)} different,"
+        f" {sum(total for _, total, _ in sql.values()):,} MWh in the year"
+    )
+    return ok
+
+
 def station_temperatures(year: int, month: int) -> Hourly:
     """Airports report a few minutes before each hour, so use the nearest full hour."""
     start = datetime(year, month, 1)
@@ -165,7 +274,8 @@ def check_weather(cursor) -> bool:
 def main() -> int:
     with connect() as connection:
         cursor = connection.cursor()
-        results = [check_demand(cursor), check_weather(cursor)]
+        checks = (check_demand, check_peaks, check_calculation, check_weather)
+        results = [check(cursor) for check in checks]
     return 0 if all(results) else 1
 
 
