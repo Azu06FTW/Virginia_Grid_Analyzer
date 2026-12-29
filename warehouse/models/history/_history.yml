@@ -1,0 +1,35 @@
+models:
+  - name: eia_value_history
+    description: >
+      Every version of each EIA value that we have seen. Version 1 is the first one we collected,
+      which is not always the first one EIA published.
+    columns:
+      - name: hour_utc
+        data_tests: [not_null]
+      - name: fetched_at
+        description: When this version was first seen.
+        data_tests: [not_null]
+
+unit_tests:
+  - name: only_changed_values_are_kept
+    description: Repeats are dropped. A value that changes and changes back is three versions.
+    model: eia_value_history
+    given:
+      - input: ref('stg_demand')
+        rows:
+          - {hour_utc: 2026-01-01 01:00, area: DOM, demand_mwh: 100, fetched_at: 2026-01-02 01:00, file_name: a}
+          - {hour_utc: 2026-01-01 01:00, area: DOM, demand_mwh: 100, fetched_at: 2026-01-02 02:00, file_name: b}
+          - {hour_utc: 2026-01-01 01:00, area: DOM, demand_mwh: 110, fetched_at: 2026-01-02 03:00, file_name: c}
+          - {hour_utc: 2026-01-01 01:00, area: DOM, demand_mwh: 100, fetched_at: 2026-01-02 04:00, file_name: d}
+          - {hour_utc: 2026-01-01 01:00, area: AEP, demand_mwh: 50, fetched_at: 2026-01-02 01:00, file_name: a}
+          - {hour_utc: 2026-01-01 01:00, area: AEP, demand_mwh: 50, fetched_at: 2026-01-02 02:00, file_name: b}
+      - input: ref('stg_generation')
+        rows: []
+      - input: ref('stg_forecast')
+        rows: []
+    expect:
+      rows:
+        - {area: DOM, version: 1, value_mwh: 100}
+        - {area: DOM, version: 2, value_mwh: 110}
+        - {area: DOM, version: 3, value_mwh: 100}
+        - {area: AEP, version: 1, value_mwh: 50}
