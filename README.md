@@ -49,7 +49,7 @@ docker build -t virginia-grid-daily .
 
 The Snowflake settings and key are given when it runs. They are never stored in the image.
 
-To compare the tables with EIA's download files and airport weather stations (a few minutes):
+To compare the tables with EIA's download files, Dominion's own peaks and airport weather stations, and work out some totals a second way (a few minutes):
 
 ```shell
 uv run --group warehouse --env-file .env python warehouse/check_sources.py
