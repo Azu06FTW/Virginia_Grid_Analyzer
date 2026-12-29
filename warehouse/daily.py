@@ -10,7 +10,7 @@ from pathlib import Path
 
 from connection import connect
 from dbt.cli.main import dbtRunner
-from export_results import export_demand
+from export_results import export_all
 
 FOLDER = Path(__file__).resolve().parent
 
@@ -45,7 +45,7 @@ def main() -> int:
     if not build_tables(options.target):
         return 1  # A failed test stops the job, so no new results are saved
     if options.export:
-        export_demand(options.export)
+        export_all(options.export)
     return 0
 
 
